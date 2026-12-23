@@ -5,21 +5,21 @@
   "type": "module",
   "description": "Plateforme d'organisation et de communication de l'équipe LinkLink",
   "workspaces": [
-    "server",
-    "web"
+    "backend",
+    "frontend"
   ],
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,cyan \"npm run dev -w server\" \"npm run dev -w web\"",
-    "build": "npm run build -w web",
-    "start": "npm run start -w server",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
-    "test": "npm test -w server",
+    "dev": "concurrently -n api,web -c blue,cyan \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "npm run start -w backend",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
+    "test": "npm test -w backend",
     "test:e2e": "playwright test",
-    "backup": "npm run backup -w server",
-    "backup:verify": "npm run backup:verify -w server"
+    "backup": "npm run backup -w backend",
+    "backup:verify": "npm run backup:verify -w backend"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

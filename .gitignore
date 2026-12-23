@@ -1,6 +1,6 @@
 node_modules/
 dist/
-server/data/
+backend/data/
 .env
 *.log
 .DS_Store
@@ -8,4 +8,4 @@ server/data/
 test-results/
 playwright-report/
 e2e/screens/
-server/.e2e-data/
+backend/.e2e-data/

@@ -1,6 +1,6 @@
 // Importe une ancienne base SQLite LinkLink (v1.2) dans PostgreSQL.
 //
-//   DATABASE_URL=postgresql://... npm run import:sqlite -w server -- chemin/vers/linklink.db [--uploads chemin/vers/uploads]
+//   DATABASE_URL=postgresql://... npm run import:sqlite -w backend -- chemin/vers/linklink.db [--uploads chemin/vers/uploads]
 //
 // - La base PostgreSQL cible doit être vide (aucun compte) : le script refuse sinon.
 // - Les lignes sont copiées telles quelles (identifiants, dates, journaux immuables compris).
@@ -18,7 +18,7 @@ const uploadsDir = uploadsIdx >= 0 ? args.splice(uploadsIdx, 2)[1] : undefined;
 const sqliteFile = args[0];
 const url = process.env.DATABASE_URL;
 if (!sqliteFile || !fs.existsSync(sqliteFile) || !url) {
-  console.error('Usage : DATABASE_URL=... npm run import:sqlite -w server -- <linklink.db> [--uploads <dossier>]');
+  console.error('Usage : DATABASE_URL=... npm run import:sqlite -w backend -- <linklink.db> [--uploads <dossier>]');
   process.exit(1);
 }
 

@@ -6,7 +6,7 @@ Légende : ✅ conforme · 🟡 partiel / écart assumé · ⛔ non fait · 🌐
 | Exigence | État | Où / remarque |
 | --- | --- | --- |
 | Authentification et comptes | ✅ | `routes/auth.ts`, écran de connexion |
-| Gestion des fondateurs (rôles, permissions) | ✅ | 3 rôles ; matrice §4.2 testée (`server/test/api.test.ts`) |
+| Gestion des fondateurs (rôles, permissions) | ✅ | 3 rôles ; matrice §4.2 testée (`backend/test/api.test.ts`) |
 | Projets (création, membres, statut) | ✅ | `routes/projects.ts`, `pages/Projects.tsx` |
 | Tâches (Kanban, liste, assignation, priorités) | ✅ | + calendrier, Ma journée |
 | Dossiers (upload, arborescence, recherche) | ✅ | `routes/files.ts`, `pages/Documents.tsx` |
@@ -101,13 +101,13 @@ Variables d'environnement, Caddy/Nginx, disque persistant, CGU en ligne, test de
 ## Amendement « Tâches » (§4.2, §5.3, §8, §9.6–9.9, §16.3)
 | Exigence | État | Où |
 | --- | --- | --- |
-| Rôle par tâche : créateur / assigné / admin / observateur (§5.3.1) | ✅ | `server/src/taskrules.ts`, champ `myRole` renvoyé par l'API |
+| Rôle par tâche : créateur / assigné / admin / observateur (§5.3.1) | ✅ | `backend/src/taskrules.ts`, champ `myRole` renvoyé par l'API |
 | Matrice détaillée des droits (§5.3.2, §4.2.1) | ✅ | `taskPermissions()`, testée rôle par rôle |
 | 403 + message du cahier pour observateur / assigné / suppression / réassignation (§9.7) | ✅ | `denyTask()` |
 | Algorithme `PATCH /api/tasks/:id` (§9.6) : filtrage des champs, 403 sinon, historique, temps réel | ✅ | `routes/tasks.ts` |
 | Tentatives refusées : journal d'activité + notification au créateur et aux admins (§9.8) | ✅ | `denyTask()` (une alerte par personne, tâche et heure) |
 | Défense en profondeur (§9.9) : interface + API + base | ✅ | champs grisés, API, déclencheurs SQL d'immuabilité |
-| Interface selon le rôle, badge « 👁️ Lecture seule », sélecteur de statut (§5.3.3) | ✅ | `web/src/pages/Tasks.tsx` (panneau latéral) |
+| Interface selon le rôle, badge « 👁️ Lecture seule », sélecteur de statut (§5.3.3) | ✅ | `frontend/src/pages/Tasks.tsx` (panneau latéral) |
 | Historique des modifications, immuable (§5.3.4, §8.3) | ✅ | table `task_history` + déclencheur |
 | Commentaires non modifiables ; suppression par l'auteur ou un admin seulement | ✅ | déclencheur + route |
 | Création, étiquettes, tâche « non assignée » (§5.3.5) | ✅ | |
@@ -127,11 +127,11 @@ Variables d'environnement, Caddy/Nginx, disque persistant, CGU en ligne, test de
 ## Amendement « Design high level » (D1 → D7)
 | Section | État | Détail |
 | --- | --- | --- |
-| D1 Tokens (couleurs, ombres à 5 niveaux, rayons, durées) | ✅ | `web/src/index.css` |
+| D1 Tokens (couleurs, ombres à 5 niveaux, rayons, durées) | ✅ | `frontend/src/index.css` |
 | D2 Palette sémantique success / warning / danger / info | ✅ | + variantes « -ink » pour garder le contraste AA du texte |
 | D3 Échelle typographique (display → overline), 70 caractères par ligne | ✅ | classes `t-*` |
 | D4 Boutons 36/44/52 px, badges, champs (normal, focus, erreur), cartes de tâche à bord coloré par priorité | ✅ | |
-| D4.5 Toast, fenêtre, panneau latéral, info-bulle, menu déroulant, squelette, état vide, pile d'avatars | ✅ | `web/src/ui.tsx` |
+| D4.5 Toast, fenêtre, panneau latéral, info-bulle, menu déroulant, squelette, état vide, pile d'avatars | ✅ | `frontend/src/ui.tsx` |
 | D4.5 Palette de commandes (Ctrl+K) | ⛔ | marquée « V2, priorité basse » par le cahier |
 | D5 États (repos, survol, focus, désactivé, chargement « Patientez… »), feedback, listes vides, squelettes | ✅ | |
 | D6 Durées ≤ 300 ms, `transform`/`opacity` seulement, `prefers-reduced-motion`, bouton pressé, coche animée, message qui apparaît, « pop » d'un fichier | ✅ | |

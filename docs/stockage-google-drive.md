@@ -44,7 +44,7 @@ Quand Google Drive est configuré, **chaque fichier envoyé dans LinkLink est ra
 Sur n'importe quelle machine avec Node.js 22 et ce dépôt (Termux convient) :
 ```bash
 cd linklink && npm ci
-GOOGLE_CLIENT_ID="…" GOOGLE_CLIENT_SECRET="…" npm run drive:auth -w server
+GOOGLE_CLIENT_ID="…" GOOGLE_CLIENT_SECRET="…" npm run drive:auth -w backend
 ```
 Le script affiche une adresse (`google.com/device`) et un code : ouvrez l'adresse sur votre téléphone, saisissez le code, connectez-vous avec le compte Google de l'équipe et autorisez. Le script affiche alors `GOOGLE_REFRESH_TOKEN=…`.
 
@@ -63,7 +63,7 @@ Redéployez. Dans les journaux du serveur, la ligne suivante confirme que tout f
 ## Reprendre des fichiers existants
 - Les anciens fichiers stockés sur disque restent lisibles tant que le dossier `uploads` existe ; les nouveaux vont sur Drive (les deux moteurs coexistent).
 - Import d'une ancienne base SQLite avec envoi des fichiers sur Drive :
-  `npm run import:sqlite -w server -- linklink.db --uploads ./uploads` (avec `DATABASE_URL` et les variables Google définies).
+  `npm run import:sqlite -w backend -- linklink.db --uploads ./uploads` (avec `DATABASE_URL` et les variables Google définies).
 
 ## Dépannage
 | Message dans les journaux | Cause | Solution |

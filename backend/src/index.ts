@@ -15,7 +15,7 @@ import { api, errorHandler } from './routes/index.js';
 process.on('unhandledRejection', (e) => console.error('Promesse rejetée non gérée :', e));
 
 const PORT = Number(process.env.PORT ?? 3000);
-const WEB_DIST = path.resolve(import.meta.dirname, '../../web/dist');
+const FRONTEND_DIST = path.resolve(import.meta.dirname, '../../frontend/dist');
 const PROD = process.env.NODE_ENV === 'production';
 
 const app = express();
@@ -59,10 +59,10 @@ if (CORS_ORIGINS.length) {
 app.use('/api', express.json({ limit: '100kb' }), api);
 app.use(errorHandler);
 
-if (fs.existsSync(path.join(WEB_DIST, 'index.html'))) {
-  app.use('/assets', express.static(path.join(WEB_DIST, 'assets'), { immutable: true, maxAge: '1y' }));
-  app.use(express.static(WEB_DIST, { index: false, maxAge: '1h' }));
-  app.get('*', (_req, res) => res.sendFile(path.join(WEB_DIST, 'index.html')));
+if (fs.existsSync(path.join(FRONTEND_DIST, 'index.html'))) {
+  app.use('/assets', express.static(path.join(FRONTEND_DIST, 'assets'), { immutable: true, maxAge: '1y' }));
+  app.use(express.static(FRONTEND_DIST, { index: false, maxAge: '1h' }));
+  app.get('*', (_req, res) => res.sendFile(path.join(FRONTEND_DIST, 'index.html')));
 } else {
   app.get('/', (_req, res) => {
     res.type('text').send("API LinkLink en marche. Lancez 'npm run build' pour servir l'interface web.");

@@ -1,7 +1,7 @@
 // Obtient le jeton de renouvellement Google Drive (à faire une seule fois).
 // Flux « appareil » : adapté au téléphone et à Termux (pas de navigateur local ni d'adresse de retour).
 //
-//   GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... npm run drive:auth -w server
+//   GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... npm run drive:auth -w backend
 //
 // Le client OAuth doit être de type « Téléviseurs et appareils à saisie limitée ».
 const clientId = process.env.GOOGLE_CLIENT_ID;

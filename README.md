@@ -67,14 +67,14 @@ Vercel (interface) + Render (API) + Neon (PostgreSQL) + Google Drive (fichiers) 
 ## Architecture
 
 ```
-server/   API Express + WebSocket + PostgreSQL (pg), TypeScript
+backend/  API Express + WebSocket + PostgreSQL (pg), TypeScript
   src/routes/   auth, gouvernance, projets, tâches, dépenses, communications, salons, fichiers, logo (branding), rendez-vous, divers
   src/access.ts fonctions, mandats, cumuls, capacités (can), journaux immuables
   src/perm.ts   règles d'accès (projets, salons, fichiers, confidentialité)
   src/db.ts     accès PostgreSQL asynchrone, migrations versionnées, transactions
   src/storage.ts fichiers : Google Drive (OAuth), disque local, relais temporaire en base (messages)
   src/jobs.ts   rappels automatiques
-web/      Interface React 19 + Tailwind v4 (Vite), charte graphique LinkLink v1.0
+frontend/ Interface React 19 + Tailwind v4 (Vite), charte graphique LinkLink v1.0
 e2e/      Tests navigateur (Playwright + axe)
 ```
 

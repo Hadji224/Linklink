@@ -4,7 +4,7 @@ Architecture recommandée (gratuite pour démarrer) :
 
 | Brique | Service | Rôle |
 |---|---|---|
-| Interface (React) | **Vercel** | pages du site, build `npm run build -w web` |
+| Interface (React) | **Vercel** | pages du site, build `npm run build -w frontend` |
 | API + temps réel | **Render** (service web) | serveur Express + WebSocket |
 | Base de données | **Neon** (PostgreSQL) | toutes les données, sauvegardes et restauration à un instant donné |
 | Fichiers | **Google Drive** | pièces jointes ([guide](stockage-google-drive.md)) |
@@ -19,12 +19,12 @@ Ainsi, le serveur Render peut être redémarré, mis en veille ou redéployé **
 ## 2. Serveur sur Render
 - **Blueprint** : *New → Blueprint* → ce dépôt (`render.yaml`, plan gratuit), ou service Docker/Node équivalent.
 - Variables : `DATABASE_URL` (Neon), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `APP_URL` (adresse du site), `CORS_ORIGIN` (adresse(s) du site Vercel, séparées par des virgules), `TRUST_PROXY=true`, `NODE_ENV=production`, `JWT_SECRET` (généré).
-- Build : `npm ci && npm run build -w server` n'est pas nécessaire (le serveur s'exécute avec `tsx`) ; commande de démarrage : `npm run start -w server`.
+- Build : `npm ci && npm run build -w backend` n'est pas nécessaire (le serveur s'exécute avec `tsx`) ; commande de démarrage : `npm run start -w backend`.
 - Le plan gratuit met le service en veille après 15 minutes sans requête (premier chargement ≈ 1 minute) : sans conséquence pour les données. Un plan payant supprime la veille.
 - Vérifiez `https://<service>.onrender.com/api/health` → `{"ok":true,…,"storage":"drive"}`.
 
 ## 3. Interface sur Vercel
-- Le fichier `vercel.json` du dépôt fixe le build (`npm run build -w web`, sortie `web/dist`), les en-têtes de sécurité et la redirection des pages.
+- Le fichier `vercel.json` du dépôt fixe le build (`npm run build -w frontend`, sortie `frontend/dist`), les en-têtes de sécurité et la redirection des pages.
 - Variable de build : `VITE_API_URL=https://<service>.onrender.com`.
 - La politique de sécurité (`connect-src` dans `vercel.json`) doit contenir l'adresse de l'API.
 
@@ -45,13 +45,13 @@ La base peut être un PostgreSQL local (`apt install postgresql`) ou Neon. Sans 
 Définissez `SMTP_URL` (ex. `smtps://utilisateur:motdepasse@smtp.exemple.com`) et `MAIL_FROM`. Sans cela, seules les notifications dans l'application sont envoyées.
 
 ## Sauvegardes
-- **Base** : Neon conserve un historique et permet de **restaurer à un instant donné** (console Neon → *Restore*). En complément, une copie à vous : `DATABASE_URL=… npm run backup -w server` (nécessite `pg_dump`) crée `data/backups/linklink-AAAA-MM-JJ.dump`, vérifié à l'écriture. Restaurer : `pg_restore --clean --if-exists --no-owner -d "$DATABASE_URL" fichier.dump`.
+- **Base** : Neon conserve un historique et permet de **restaurer à un instant donné** (console Neon → *Restore*). En complément, une copie à vous : `DATABASE_URL=… npm run backup -w backend` (nécessite `pg_dump`) crée `backend/data/backups/linklink-AAAA-MM-JJ.dump`, vérifié à l'écriture. Restaurer : `pg_restore --clean --if-exists --no-owner -d "$DATABASE_URL" fichier.dump`.
 - **Fichiers** : dans Google Drive (dossier « LinkLink »). Objectif du cahier : RPO 24 h, RTO 4 h.
 - **Test de restauration mensuel** : restaurer la dernière copie dans une branche ou une base de test, puis vérifier le nombre de comptes et de projets.
 
 ## Données existantes (ancienne version SQLite)
 ```bash
-DATABASE_URL=… npm run import:sqlite -w server -- chemin/linklink.db [--uploads chemin/uploads]
+DATABASE_URL=… npm run import:sqlite -w backend -- chemin/linklink.db [--uploads chemin/uploads]
 ```
 La base cible doit être vide ; les comptes, mots de passe, journaux et fichiers sont repris à l'identique. En cas d'erreur, rien n'est écrit.
 

@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci",
-  "buildCommand": "npm run build -w web",
-  "outputDirectory": "web/dist",
+  "buildCommand": "npm run build -w frontend",
+  "outputDirectory": "frontend/dist",
   "rewrites": [{ "source": "/((?!assets/|.*\\..*).*)", "destination": "/index.html" }],
   "headers": [
     {

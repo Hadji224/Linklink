@@ -1,4 +1,4 @@
-// Sauvegarde logique de la base PostgreSQL : npm run backup -w server
+// Sauvegarde logique de la base PostgreSQL : npm run backup -w backend
 // (Neon garde aussi un historique permettant de restaurer à un instant donné ; ceci est une copie à vous.)
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
