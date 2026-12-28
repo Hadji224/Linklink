@@ -8,6 +8,7 @@ interface AuthState {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (input: { name: string; email: string; password: string; inviteCode: string; consent: boolean; bootstrapSecret?: string }) => Promise<void>;
+  acceptClientInvite: (input: { token: string; name: string; password: string; consent: boolean }) => Promise<void>;
   setUser: (u: User) => void;
   /** Recharge le profil, les fonctions et les capacités (après un changement de fonction, de mandat ou de rôle). */
   refreshMe: () => Promise<void>;
@@ -75,6 +76,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(r.token);
         setUser(r.user);
         void api<{ user: User; can?: User['can'] }>('/me').then((m) => setUser({ ...m.user, can: m.can })).catch(() => {});
+      },
+      acceptClientInvite: async (input) => {
+        const r = await api<{ token: string; user: User }>('/auth/client-accept', { method: 'POST', body: input });
+        setToken(r.token);
+        setUser(r.user);
       },
     }),
     [user, loading, logout, refreshMe],

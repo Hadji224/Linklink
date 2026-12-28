@@ -14,6 +14,7 @@ import { meetingsApi } from './meetings.js';
 import { miscApi } from './misc.js';
 import { projectsApi } from './projects.js';
 import { tasksApi } from './tasks.js';
+import { clientsApi } from './clients.js';
 
 export const api = Router();
 
@@ -22,7 +23,7 @@ api.use(serializeWrites);
 api.use(publicApi);
 api.use(brandingPublicApi);
 api.use(requireAuth);
-for (const r of [accountApi, brandingApi, governanceApi, projectsApi, tasksApi, expensesApi, communicationsApi, channelsApi, filesApi, meetingsApi, miscApi]) api.use(r);
+for (const r of [accountApi, brandingApi, governanceApi, projectsApi, tasksApi, expensesApi, communicationsApi, channelsApi, filesApi, meetingsApi, clientsApi, miscApi]) api.use(r);
 
 api.use((_req, res) => {
   res.status(404).json({ error: 'Route introuvable.' });

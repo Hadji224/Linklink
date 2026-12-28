@@ -90,6 +90,32 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Le mot de passe est obligatoire.'),
 });
 
+const clientAcceptSchema = z.object({
+  token: z.string().min(32).max(200),
+  name: z.string().trim().min(1).max(80),
+  password: z.string().min(8).max(200),
+  consent: z.literal(true, { error: "Vous devez accepter la politique de confidentialité." }),
+});
+
+publicApi.post('/auth/client-accept', authGate, async (req, res) => {
+  const input = parse(clientAcceptSchema, req.body);
+  const tokenHash = crypto.createHash('sha256').update(input.token).digest('hex');
+  const invite = await db.prepare('SELECT * FROM client_invitations WHERE token_hash = ?').get(tokenHash) as any;
+  if (!invite || invite.accepted_at || Date.parse(invite.expires_at) <= Date.now()) throw new HttpError(403, 'Invitation client invalide ou expirée.');
+  const email = String(invite.email).toLowerCase();
+  if (await db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) throw new HttpError(409, 'Cette adresse e-mail est déjà utilisée.');
+  const id = uid();
+  const t = now();
+  await tx(async () => {
+    await db.prepare('INSERT INTO users (id,name,email,password_hash,role,consented_at,created_at) VALUES (?,?,?,?,?,?,?)').run(id, input.name, email, await hashPassword(input.password), 'guest', t, t);
+    await db.prepare('INSERT INTO client_memberships (organization_id,user_id,role,invited_by,created_at) VALUES (?,?,?,?,?)').run(invite.organization_id, id, invite.role, invite.invited_by, t);
+    await db.prepare('UPDATE client_invitations SET accepted_at = ? WHERE id = ?').run(t, invite.id);
+  });
+  const user = { id, name: input.name, email, role: 'guest' as const, functions: [] };
+  await logActivity(user, 'register_client', 'user', id, `${input.name} a rejoint une organisation cliente`);
+  res.status(201).json({ token: signToken({ id, token_version: 0 }), user });
+});
+
 publicApi.post('/auth/login', authGate, async (req, res) => {
   const input = parse(loginSchema, req.body);
   await assertAccountOpen(input.email);

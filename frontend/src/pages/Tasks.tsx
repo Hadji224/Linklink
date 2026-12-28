@@ -325,6 +325,7 @@ function TaskDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
   const [newSub, setNewSub] = useState('');
   const [comment, setComment] = useState('');
   const [transfer, setTransfer] = useState(false);
+  const [recurrenceFrequency, setRecurrenceFrequency] = useState<'daily' | 'weekly' | 'monthly'>('weekly');
   const fileInput = useRef<HTMLInputElement>(null);
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
@@ -445,6 +446,20 @@ function TaskDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
       </section>
 
       <TaskForm projectId={task.projectId} value={form} can={{ edit: perms.edit, reassign: perms.reassign, status: false }} onChange={(s) => { setForm(s); setDirty(true); }} />
+      <section className="mt-5 rounded-xl border border-line p-3" aria-labelledby="recurrence-h">
+        <h3 id="recurrence-h" className="t-h4">Récurrence</h3>
+        {task.recurrence?.active ? (
+          <div className="mt-2 flex items-center justify-between gap-2 text-sm">
+            <span>Répétition {task.recurrence.frequency === 'daily' ? 'quotidienne' : task.recurrence.frequency === 'weekly' ? 'hebdomadaire' : 'mensuelle'} · prochaine : {task.recurrence.nextDueDate}</span>
+            {perms.edit && <button className="btn btn-ghost btn-sm" onClick={() => void run(() => api(`/tasks/${id}/recurrence`, { method: 'DELETE' }), 'Récurrence désactivée').then(load)}>Désactiver</button>}
+          </div>
+        ) : perms.edit && task.status !== 'done' && !task.archivedAt ? (
+          <div className="mt-2 flex flex-wrap items-end gap-2">
+            <Field label="Fréquence"><select className="field" value={recurrenceFrequency} onChange={(e) => setRecurrenceFrequency(e.target.value as typeof recurrenceFrequency)}><option value="daily">Chaque jour</option><option value="weekly">Chaque semaine</option><option value="monthly">Chaque mois</option></select></Field>
+            <Button onClick={() => void run(() => api(`/tasks/${id}/recurrence`, { method: 'POST', body: { frequency: recurrenceFrequency, interval: 1, endsAt: null } }), 'Récurrence activée').then(load)}>Activer</Button>
+          </div>
+        ) : <p className="mt-2 text-sm text-slate">Aucune récurrence configurée.</p>}
+      </section>
       <ErrorNote>{error}</ErrorNote>
       {perms.edit || perms.reassign ? (
         <div className="mt-3 flex justify-end">

@@ -179,6 +179,81 @@ const MIGRATIONS: { id: number; name: string; sql: string }[] = [
       CREATE INDEX IF NOT EXISTS idx_access_logs_t ON access_logs(t);
     `,
   },
+  {
+    id: 4,
+    name: 'V2 : règles de récurrence des tâches',
+    sql: `
+      CREATE TABLE IF NOT EXISTS task_recurrences (
+        id              TEXT PRIMARY KEY,
+        task_id         TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        frequency       TEXT NOT NULL CHECK (frequency IN ('daily','weekly','monthly')),
+        interval_count  INTEGER NOT NULL DEFAULT 1 CHECK (interval_count > 0),
+        weekdays        TEXT NOT NULL DEFAULT '[]',
+        day_of_month    INTEGER CHECK (day_of_month IS NULL OR (day_of_month BETWEEN 1 AND 31)),
+        ends_at         TEXT,
+        next_due_date   TEXT NOT NULL,
+        active          INTEGER NOT NULL DEFAULT 1,
+        created_by      TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at      TEXT NOT NULL,
+        updated_at      TEXT NOT NULL,
+        UNIQUE (task_id)
+      );
+      ALTER TABLE tasks ADD COLUMN IF NOT EXISTS recurrence_id TEXT REFERENCES task_recurrences(id) ON DELETE SET NULL;
+      CREATE INDEX IF NOT EXISTS idx_tasks_recurrence ON tasks(recurrence_id, due_date);
+      CREATE INDEX IF NOT EXISTS idx_task_recurrences_due ON task_recurrences(active, next_due_date);
+    `,
+  },
+  {
+    id: 5,
+    name: 'V2 : organisations et accès clients externes',
+    sql: `
+      CREATE TABLE IF NOT EXISTS client_organizations (
+        id          TEXT PRIMARY KEY,
+        name        TEXT NOT NULL,
+        contact_email TEXT NOT NULL,
+        created_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL,
+        archived_at TEXT
+      );
+      CREATE TABLE IF NOT EXISTS client_memberships (
+        organization_id TEXT NOT NULL REFERENCES client_organizations(id) ON DELETE CASCADE,
+        user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        role            TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner','member','viewer')),
+        invited_by      TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at      TEXT NOT NULL,
+        PRIMARY KEY (organization_id, user_id)
+      );
+      CREATE TABLE IF NOT EXISTS client_project_access (
+        organization_id TEXT NOT NULL REFERENCES client_organizations(id) ON DELETE CASCADE,
+        project_id      TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        granted_by      TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at      TEXT NOT NULL,
+        PRIMARY KEY (organization_id, project_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_client_memberships_user ON client_memberships(user_id);
+      CREATE INDEX IF NOT EXISTS idx_client_project_access_project ON client_project_access(project_id);
+    `,
+  },
+  {
+    id: 6,
+    name: 'V2 : invitations des membres clients',
+    sql: `
+      CREATE TABLE IF NOT EXISTS client_invitations (
+        id              TEXT PRIMARY KEY,
+        organization_id TEXT NOT NULL REFERENCES client_organizations(id) ON DELETE CASCADE,
+        email           TEXT NOT NULL,
+        role            TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner','member','viewer')),
+        token_hash      TEXT NOT NULL UNIQUE,
+        expires_at      TEXT NOT NULL,
+        accepted_at     TEXT,
+        invited_by      TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at      TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_client_invitations_email ON client_invitations(email);
+      CREATE INDEX IF NOT EXISTS idx_client_invitations_org ON client_invitations(organization_id);
+    `,
+  },
 ];
 
 async function migrate() {

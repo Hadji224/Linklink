@@ -30,15 +30,21 @@ export async function isProjectMember(userId: string, projectId: string) {
 
 /** Super Admin et Fondateurs voient tous les projets ; un invité seulement ceux dont il est membre. */
 export async function canSeeProject(user: AuthUser, projectId: string) {
-  return isStaff(user) ? !!(await db.prepare('SELECT 1 FROM projects WHERE id = ?').get(projectId)) : (await isProjectMember(user.id, projectId));
+  if (isStaff(user)) return !!(await db.prepare('SELECT 1 FROM projects WHERE id = ?').get(projectId));
+  const isClient = !!(await db.prepare('SELECT 1 FROM client_memberships WHERE user_id = ?').get(user.id));
+  if (isClient) return !!(await db.prepare('SELECT 1 FROM client_project_access a JOIN client_memberships m ON m.organization_id = a.organization_id WHERE m.user_id = ? AND a.project_id = ?').get(user.id, projectId));
+  return isProjectMember(user.id, projectId);
 }
 
 export async function visibleProjectIds(user: AuthUser): Promise<string[]> {
   const rows = (
     isStaff(user)
       ? (await db.prepare('SELECT id FROM projects').all())
-      : (await db.prepare('SELECT project_id AS id FROM project_members WHERE user_id = ?').all(user.id))
+    : (await db.prepare('SELECT project_id AS id FROM project_members WHERE user_id = ?').all(user.id))
   ) as { id: string }[];
+  if (!isStaff(user) && (await db.get('SELECT 1 FROM client_memberships WHERE user_id = ?', user.id))) {
+    return (await db.all<{ id: string }>('SELECT DISTINCT a.project_id AS id FROM client_project_access a JOIN client_memberships m ON m.organization_id=a.organization_id WHERE m.user_id=?', user.id)).map((r) => r.id);
+  }
   return rows.map((r) => r.id);
 }
 

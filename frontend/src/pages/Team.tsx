@@ -37,13 +37,32 @@ export function Team() {
   const toast = useToast();
   const [codes, setCodes] = useState<{ code?: string; guestCode?: string; expiresAt?: string; guestExpiresAt?: string }>({});
   const [error, setError] = useState('');
+  const [organizations, setOrganizations] = useState<{ id: string; name: string; contactEmail: string; memberCount: number; projectCount: number }[]>([]);
+  const [orgName, setOrgName] = useState('');
+  const [orgEmail, setOrgEmail] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
   const { logout } = useAuth();
   const isAdmin = user?.role === 'admin';
   const canInvite = user?.role !== 'guest';
 
   useEffect(() => {
     if (canInvite) api<{ code: string; guestCode?: string; expiresAt?: string; guestExpiresAt?: string }>('/invite').then(setCodes).catch(() => {});
-  }, [canInvite]);
+    if (isAdmin) api<{ organizations: typeof organizations }>('/client-organizations').then((r) => setOrganizations(r.organizations)).catch(() => {});
+  }, [canInvite, isAdmin]);
+
+  async function createOrganization() {
+    try {
+      await api('/client-organizations', { method: 'POST', body: { name: orgName, contactEmail: orgEmail } });
+      setOrganizations((await api<{ organizations: typeof organizations }>('/client-organizations')).organizations); setOrgName(''); setOrgEmail(''); toast.success('Organisation créée');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Création impossible.'); }
+  }
+
+  async function inviteClient(id: string) {
+    try {
+      const r = await api<{ invitation: { token: string; expiresAt: string } }>(`/client-organizations/${id}/invitations`, { method: 'POST', body: { email: inviteEmail, role: 'member', days: 7 } });
+      await navigator.clipboard.writeText(`${location.origin}${location.pathname}#client-invite/${r.invitation.token}`); setInviteEmail(''); toast.success('Lien d’invitation copié');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Invitation impossible.'); }
+  }
 
   async function regenerate(kind: 'member' | 'guest') {
     if (!(await confirm({ title: "Régénérer le code d'invitation ?", message: "L'ancien code ne fonctionnera plus.", confirmLabel: 'Régénérer' }))) return;
@@ -124,6 +143,15 @@ export function Team() {
         {isAdmin && codes.guestCode && (
           <CodeBox label="Code d'invitation — Invités internes" code={codes.guestCode} help="Pour un prestataire temporaire : accès limité aux projets où vous l'ajoutez." expiresAt={codes.guestExpiresAt} onRegenerate={() => void regenerate('guest')} />
         )}
+        {isAdmin && <section className="card space-y-3 p-4" aria-labelledby="clients-h">
+          <h2 id="clients-h" className="t-h4">Organisations clientes</h2>
+          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void createOrganization(); }}>
+            <input className="field min-w-40 flex-1" placeholder="Nom de l'organisation" value={orgName} onChange={(e) => setOrgName(e.target.value)} required />
+            <input className="field min-w-40 flex-1" type="email" placeholder="E-mail de contact" value={orgEmail} onChange={(e) => setOrgEmail(e.target.value)} required />
+            <button className="btn btn-primary">Créer</button>
+          </form>
+          {organizations.map((o) => <div key={o.id} className="rounded-xl bg-mist p-3"><p className="font-bold">{o.name}</p><p className="text-sm text-slate">{o.contactEmail} · {o.memberCount} membre(s) · {o.projectCount} projet(s)</p><form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); void inviteClient(o.id); }}><input className="field flex-1" type="email" placeholder="E-mail du client" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} required /><button className="btn btn-ghost btn-sm">Inviter</button></form></div>)}
+        </section>}
         <button className="btn btn-ghost w-full md:w-auto" onClick={async () => { if (await confirm({ title: 'Se déconnecter ?', confirmLabel: 'Se déconnecter' })) logout(); }}>
           <Icon name="logout" className="h-4 w-4" /> Se déconnecter
         </button>

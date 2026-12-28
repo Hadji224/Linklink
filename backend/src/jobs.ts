@@ -8,6 +8,7 @@ import { notify } from './notify.js';
 import { meetingAudience } from './routes/meetings.js';
 import { expireEmergency } from './routes/governance.js';
 import { runValidationReminders } from './validations.js';
+import { generateRecurringTasks } from './recurrences.js';
 
 /** Rappels automatiques : tâches J-1 / J-0 / en retard, rendez-vous à 24 h et 1 h. Idempotent (clés de dédoublonnage). */
 export async function runReminders() {
@@ -97,7 +98,7 @@ export function startJobs() {
   const safe = (fn: () => Promise<void>) => async () => {
     try { await fn(); } catch (e) { console.error('Tâche planifiée en échec :', e); }
   };
-  const hourly = safe(async () => { await runReminders(); await runValidationReminders(); await expireEmergency(); });
+  const hourly = safe(async () => { await generateRecurringTasks(); await runReminders(); await runValidationReminders(); await expireEmergency(); });
   const daily = safe(async () => { await purgeOldLogs(); await purgeRateLimits(); await db.run('DELETE FROM ws_tickets WHERE expires_at <= ?', now()); });
   const frequent = safe(async () => { await purgeRateLimits(); await db.run('DELETE FROM ws_tickets WHERE expires_at <= ?', now()); });
   const purge = safe(async () => {

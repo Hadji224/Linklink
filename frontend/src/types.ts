@@ -130,6 +130,7 @@ export interface Task {
   lock: 'none' | 'locked' | 'archived';
   permissions: TaskPermissions;
   blockedBy?: number;
+  recurrence?: { id: string; frequency: 'daily' | 'weekly' | 'monthly'; interval: number; weekdays: string; dayOfMonth: number | null; endsAt: string | null; nextDueDate: string; active: boolean } | null;
 }
 
 export type TaskRole = 'admin' | 'coordinator' | 'creator' | 'assignee' | 'observer';

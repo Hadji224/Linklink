@@ -17,6 +17,7 @@ import { Profile } from './pages/Profile';
 import { ProjectDetail, Projects } from './pages/Projects';
 import { TasksPage } from './pages/Tasks';
 import { Team } from './pages/Team';
+import { ClientInvite } from './pages/ClientInvite';
 import { RealtimeProvider, useRealtime } from './realtime';
 import { useCan } from './perm';
 import { useRoute } from './route';
@@ -41,6 +42,8 @@ function Shell() {
   const route = useRoute();
   const { can, isStaff } = useCan();
   const [more, setMore] = useState(false);
+  const [dark, setDark] = useState(() => localStorage.getItem('linklink-theme') === 'dark');
+  useEffect(() => { document.documentElement.classList.toggle('dark', dark); localStorage.setItem('linklink-theme', dark ? 'dark' : 'light'); }, [dark]);
   const wanted = PAGES.includes(route[0] ?? '') ? (route[0] as string) : 'accueil';
   const hasJournal = user?.role === 'admin' || can('journal.business') || can('journal.security') || can('journal.emergency');
   const hasFinance = can('finance.read');
@@ -116,6 +119,9 @@ function Shell() {
             {user && <Avatar name={user.name} size={26} />}
             <span className="min-w-0 truncate">{user?.name}</span>
           </a>
+          <button onClick={() => setDark((v) => !v)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-blue-100 hover:bg-white/10" aria-label="Changer de thème">
+            <span aria-hidden>{dark ? '☀️' : '🌙'}</span> {dark ? 'Mode clair' : 'Mode sombre'}
+          </button>
           <p className="px-3 pt-1 text-xs text-blue-200" role="status">{connected ? '● En ligne' : '○ Reconnexion…'} <span className="opacity-70">· {__APP_VERSION__}</span></p>
         </nav>
       </aside>
@@ -170,6 +176,7 @@ function Shell() {
                 </a>
               </li>
             ))}
+            <li><button onClick={() => { setDark((v) => !v); setMore(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 font-semibold text-white hover:bg-white/15">{dark ? '☀️ Mode clair' : '🌙 Mode sombre'}</button></li>
           </ul>
         </Modal>
       )}
@@ -180,6 +187,7 @@ function Shell() {
 function Gate() {
   const { user, loading } = useAuth();
   const route = useRoute();
+  if (route[0] === 'client-invite' && route[1]) return <ClientInvite token={route[1]} />;
   if (route[0] === 'legal') return <Legal doc={route[1]} standalone={!user} />;
   if (loading) return <p className="flex h-full items-center justify-center text-sm text-slate" role="status">Chargement…</p>;
   if (!user) return <Login />;

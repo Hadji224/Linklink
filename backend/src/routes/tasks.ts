@@ -75,6 +75,7 @@ async function shapeTask(user: AuthUser, t: TaskRow, detail = false) {
     myRole: (await taskRole(user, t)),
     lock: taskLock(t),
     permissions: projectOpen ? perms : { edit: false, status: false, reassign: false, delete: false, subtask: false, archive: false, unarchive: false },
+    recurrence: await db.prepare('SELECT id, frequency, interval_count AS interval, weekdays, day_of_month AS dayOfMonth, ends_at AS endsAt, next_due_date AS nextDueDate, active FROM task_recurrences WHERE task_id = ?').get(t.id),
   };
   if (!detail) return base;
   return {
@@ -121,6 +122,37 @@ async function assertAssignee(projectId: string, assigneeId: string | null | und
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date d'échéance invalide.");
 const tagsSchema = z.array(z.string().trim().min(1).max(30)).max(10);
 const link = (t: Pick<TaskRow, 'id' | 'project_id'>) => `#projets/${t.project_id}/taches/${t.id}`;
+
+const recurrenceSchema = z.object({
+  frequency: z.enum(['daily', 'weekly', 'monthly']),
+  interval: z.number().int().min(1).max(365).optional().default(1),
+  weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional().default([]),
+  dayOfMonth: z.number().int().min(1).max(31).nullable().optional(),
+  endsAt: dateSchema.nullable().optional(),
+});
+
+tasksApi.post('/tasks/:id/recurrence', async (req, res) => {
+  const user = me(req);
+  const task = await taskForRead(req, idParam(req));
+  await requireTaskPermission(user, task, 'edit', 'configurer la récurrence');
+  if (task.status === 'done' || task.archived_at) throw new HttpError(409, 'Une tâche terminée ou archivée ne peut pas être récurrente.');
+  const input = parse(recurrenceSchema, req.body);
+  const next = task.due_date ?? today();
+  const existing = await db.prepare('SELECT id FROM task_recurrences WHERE task_id = ?').get(task.id);
+  if (existing) throw new HttpError(409, 'Cette tâche possède déjà une récurrence.');
+  const id = uid();
+  await db.prepare('INSERT INTO task_recurrences (id,task_id,frequency,interval_count,weekdays,day_of_month,ends_at,next_due_date,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+    .run(id, task.id, input.frequency, input.interval, JSON.stringify(input.weekdays), input.dayOfMonth ?? null, input.endsAt ?? null, next, user.id, now(), now());
+  res.status(201).json({ recurrence: await db.prepare('SELECT id, frequency, interval_count AS interval, weekdays, day_of_month AS dayOfMonth, ends_at AS endsAt, next_due_date AS nextDueDate, active FROM task_recurrences WHERE id = ?').get(id) });
+});
+
+tasksApi.delete('/tasks/:id/recurrence', async (req, res) => {
+  const user = me(req);
+  const task = await taskForRead(req, idParam(req));
+  await requireTaskPermission(user, task, 'edit', 'désactiver la récurrence');
+  await db.prepare('UPDATE task_recurrences SET active = 0, updated_at = ? WHERE task_id = ?').run(now(), task.id);
+  res.json({ ok: true });
+});
 
 tasksApi.get('/tasks', async (req, res) => {
   const ids = await visibleProjectIds(me(req));

@@ -77,6 +77,24 @@
   --sidebar: 15rem;
 }
 
+html.dark {
+  --color-cloud: #08142f;
+  --color-mist: #08142f;
+  --color-cloud-deep: #102348;
+  --color-ink: #e6edf8;
+  --color-slate: #a8b8d3;
+  --color-line: #263b66;
+  --color-line-strong: #49638f;
+  --color-success-bg: #123522;
+  --color-warning-bg: #3c2d0b;
+  --color-danger-bg: #431b24;
+  --color-info-bg: #102d5e;
+}
+
+html.dark .bg-white { background-color: #0d1b3b; }
+html.dark .text-white { color: #fff; }
+html.dark input, html.dark textarea, html.dark select { background-color: #0d1b3b; color: var(--color-ink); }
+
 /*
   D7.6 — Mode sombre (V2) : les couleurs de base (cloud, ink, slate, line) sont déjà des variables.
   Pour l'activer plus tard il suffira de les redéfinir ici, par exemple :
