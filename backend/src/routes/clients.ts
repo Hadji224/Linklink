@@ -6,7 +6,8 @@ import { db, now, uid } from '../db.js';
 import { HttpError, me, parse } from '../http.js';
 
 export const clientsApi = Router();
-clientsApi.use(requireStaff);
+// Réservé au personnel, mais uniquement pour ces routes : un middleware global bloquerait aussi les routes montées après ce routeur.
+clientsApi.use('/client-organizations', requireStaff);
 
 const orgSchema = z.object({ name: z.string().trim().min(2).max(160), contactEmail: z.string().email().max(240) });
 const memberSchema = z.object({ userId: z.string(), role: z.enum(['owner', 'member', 'viewer']).optional().default('member') });

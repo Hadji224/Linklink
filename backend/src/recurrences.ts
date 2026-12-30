@@ -1,26 +1,7 @@
 import { db, now, uid } from './db.js';
 
-type Recurrence = {
-  id: string; task_id: string; frequency: 'daily' | 'weekly' | 'monthly'; interval_count: number;
-  weekdays: string; day_of_month: number | null; ends_at: string | null; next_due_date: string;
-};
-
-const dateOnly = (d: Date) => d.toISOString().slice(0, 10);
-const addDays = (value: string, days: number) => { const d = new Date(`${value}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return dateOnly(d); };
-export const nextRecurrenceDate = (r: Recurrence, from: string) => {
-  const d = new Date(`${from}T12:00:00Z`);
-  if (r.frequency === 'daily') d.setUTCDate(d.getUTCDate() + r.interval_count);
-  else if (r.frequency === 'weekly') {
-    const days = JSON.parse(r.weekdays || '[]') as number[];
-    if (days.length) {
-      for (let i = 1; i <= 7 * r.interval_count; i++) { d.setUTCDate(d.getUTCDate() + 1); if (days.includes(d.getUTCDay())) return dateOnly(d); }
-    } else d.setUTCDate(d.getUTCDate() + 7 * r.interval_count);
-  } else {
-    d.setUTCMonth(d.getUTCMonth() + r.interval_count);
-    if (r.day_of_month) d.setUTCDate(Math.min(r.day_of_month, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
-  }
-  return dateOnly(d);
-};
+import { dateOnly, nextRecurrenceDate, type Recurrence } from './recurrence-dates.js';
+export { nextRecurrenceDate };
 
 /** Génère au plus une occurrence par règle et par échéance, sous verrou transactionnel. */
 export async function generateRecurringTasks(until = dateOnly(new Date())) {
