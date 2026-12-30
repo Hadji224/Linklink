@@ -42,7 +42,23 @@ interface Options {
   form?: FormData;
 }
 
-async function rawRequest(path: string, { method = 'GET', body, form }: Options = {}) {
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Serveur gratuit en veille ou base qui se réveille : une lecture est retentée quelques fois avant d'afficher une erreur. */
+async function rawRequest(path: string, options: Options = {}) {
+  const retries = (options.method ?? 'GET') === 'GET' ? 3 : 0;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await rawRequestOnce(path, options);
+    } catch (e) {
+      const transient = e instanceof ApiError && (e.status === 0 || e.status === 503 || e.status === 502 || e.status === 504);
+      if (!transient || attempt >= retries) throw e;
+      await wait(2000 * 2 ** attempt);
+    }
+  }
+}
+
+async function rawRequestOnce(path: string, { method = 'GET', body, form }: Options = {}) {
   const headers: Record<string, string> = {};
   const token = getToken();
   if (token) headers.authorization = `Bearer ${token}`;

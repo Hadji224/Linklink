@@ -15,20 +15,26 @@ export function signToken(user: Pick<UserRow, 'id' | 'token_version'>) {
 
 export interface VerifiedToken { user: AuthUser; tokenVersion: number; issuedAt: number }
 
+/**
+ * Vérifie un jeton. Un jeton invalide ou expiré donne `null` (→ 401, le site déconnecte).
+ * Une panne passagère de la base (réveil de Neon, connexion coupée) n'est PAS un jeton invalide : l'erreur remonte
+ * (→ 503, le site réessaie) au lieu de déconnecter la personne.
+ */
 export async function verifyToken(token: string | undefined | null): Promise<VerifiedToken | null> {
   if (!token) return null;
+  let payload: { sub?: string; tv?: number; iat?: number };
   try {
-    const payload = jwt.verify(token, jwtSecret()) as { sub?: string; tv?: number; iat?: number };
-    if (!payload.sub) return null;
-    const row = await db
-          .prepare('SELECT id, name, email, role, token_version, suspended_at FROM users WHERE id = ?')
-          .get(payload.sub) as Pick<UserRow, 'id' | 'name' | 'email' | 'role' | 'token_version' | 'suspended_at'> | undefined;
-    // Un changement de mot de passe ou de rôle invalide les anciennes sessions ; un compte suspendu n'a plus aucun accès.
-    if (!row || row.suspended_at || (payload.tv ?? 0) !== row.token_version) return null;
-    return { user: { id: row.id, name: row.name, email: row.email, role: row.role }, tokenVersion: row.token_version, issuedAt: (payload.iat ?? 0) * 1000 };
+    payload = jwt.verify(token, jwtSecret()) as { sub?: string; tv?: number; iat?: number };
   } catch {
     return null;
   }
+  if (!payload.sub) return null;
+  const row = await db
+    .prepare('SELECT id, name, email, role, token_version, suspended_at FROM users WHERE id = ?')
+    .get(payload.sub) as Pick<UserRow, 'id' | 'name' | 'email' | 'role' | 'token_version' | 'suspended_at'> | undefined;
+  // Un changement de mot de passe ou de rôle invalide les anciennes sessions ; un compte suspendu n'a plus aucun accès.
+  if (!row || row.suspended_at || (payload.tv ?? 0) !== row.token_version) return null;
+  return { user: { id: row.id, name: row.name, email: row.email, role: row.role }, tokenVersion: row.token_version, issuedAt: (payload.iat ?? 0) * 1000 };
 }
 
 export async function userFromToken(token: string | undefined | null): Promise<AuthUser | null> {
@@ -43,7 +49,12 @@ export async function activeUserById(id: string): Promise<AuthUser | null> {
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.header('authorization');
-  const verified = await verifyToken(header?.startsWith('Bearer ') ? header.slice(7) : undefined);
+  let verified: VerifiedToken | null;
+  try {
+    verified = await verifyToken(header?.startsWith('Bearer ') ? header.slice(7) : undefined);
+  } catch (e) {
+    return next(e); // panne de base : errorHandler répond 503, jamais 401
+  }
   if (!verified) {
     res.status(401).json({ error: 'Connexion requise.' });
     return;

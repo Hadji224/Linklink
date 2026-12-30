@@ -109,7 +109,11 @@ export async function tx<T>(fn: () => Promise<T>): Promise<T> {
  * Si la connexion tombe, PostgreSQL libère le verrou tout seul.
  */
 const REQUEST_LOCK = 724_002;
+/** Un verrou de session PostgreSQL n'est pas fiable derrière un pooler en mode transaction (Neon « -pooler », PgBouncer). */
+const SESSION_LOCK_OK = process.env.REQUEST_LOCK !== 'off' && !/-pooler|pgbouncer=true/i.test(DATABASE_URL);
+
 export async function acquireRequestLock(): Promise<() => Promise<void>> {
+  if (!SESSION_LOCK_OK) return async () => {};
   const client = await pool.connect();
   try {
     await client.query('SELECT pg_advisory_lock($1)', [REQUEST_LOCK]);

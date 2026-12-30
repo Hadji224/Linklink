@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, getToken, setToken, setUnauthorizedHandler } from './api';
+import { api, ApiError, getToken, setToken, setUnauthorizedHandler } from './api';
 import { clearLocalFiles } from './fileCache';
 import type { User } from './types';
 
@@ -44,12 +44,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!getToken()) return;
-    api<{ user: User; can?: User['can'] }>('/me')
-      .then((r) => setUser({ ...r.user, can: r.can }))
-      .catch(() => {
-        /* 401 : déjà géré par le gestionnaire ; autre erreur : on affiche la connexion */
-      })
-      .finally(() => setLoading(false));
+    let stopped = false;
+    // Au réveil du serveur (offre gratuite) ou de la base, /me peut échouer un instant : on réessaie au lieu de renvoyer à la connexion.
+    // Seul un 401 (session réellement invalide) déconnecte ; il est traité par le gestionnaire.
+    (async () => {
+      for (let attempt = 0; attempt < 8 && !stopped; attempt++) {
+        try {
+          const r = await api<{ user: User; can?: User['can'] }>('/me');
+          if (!stopped) setUser({ ...r.user, can: r.can });
+          break;
+        } catch (e) {
+          const transient = e instanceof ApiError && (e.status === 0 || e.status >= 500);
+          if (!transient) break;
+          await new Promise((res) => setTimeout(res, 4000));
+        }
+      }
+      if (!stopped) setLoading(false);
+    })();
+    return () => {
+      stopped = true;
+    };
   }, []);
 
   const value = useMemo<AuthState>(

@@ -189,7 +189,7 @@ function Gate() {
   const route = useRoute();
   if (route[0] === 'client-invite' && route[1]) return <ClientInvite token={route[1]} />;
   if (route[0] === 'legal') return <Legal doc={route[1]} standalone={!user} />;
-  if (loading) return <p className="flex h-full items-center justify-center text-sm text-slate" role="status">Chargement…</p>;
+  if (loading) return <p className="flex h-full items-center justify-center text-sm text-slate" role="status">Chargement… (si le serveur était en veille, cela peut prendre jusqu'à une minute)</p>;
   if (!user) return <Login />;
   return (
     // La clé force un état tout neuf quand on change de compte.

@@ -15,6 +15,7 @@ import { miscApi } from './misc.js';
 import { projectsApi } from './projects.js';
 import { tasksApi } from './tasks.js';
 import { clientsApi } from './clients.js';
+import { isTransientDbError } from '../dberrors.js';
 
 export const api = Router();
 
@@ -39,5 +40,10 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return;
   }
   console.error(err);
+  if (isTransientDbError(err)) {
+    res.setHeader('Retry-After', '5');
+    res.status(503).json({ error: 'Le serveur se réveille. Réessayez dans quelques secondes.' });
+    return;
+  }
   res.status(500).json({ error: 'Erreur interne du serveur.' });
 }
